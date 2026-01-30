@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>群文件管理</title>
+    <style>
+        /* 全局样式重置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        /* 容器样式 */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* 操作按钮区域 */
+        .btn-group {
+            padding: 15px 20px;
+            background-color: #eef1f6;
+            border-bottom: 1px solid #dcdfe6;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: #409eff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+
+        .btn-default {
+            background-color: #fff;
+            color: #606266;
+            border: 1px solid #dcdfe6;
+        }
+
+        .btn-default:hover {
+            background-color: #f5f7fa;
+        }
+
+        /* Tab 导航样式（群列表页面）- 强化优先级 */
+        .tab-nav {
+            display: flex;
+            background-color: #eef1f6;
+            border-bottom: 1px solid #dcdfe6;
+            position: relative;
+            z-index: 10;
+        }
+
+        .tab-nav-item {
+            padding: 15px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            color: #606266;
+            border-bottom: 2px solid transparent;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab-nav-item.active {
+            color: #409eff !important;
+            border-bottom-color: #409eff !important;
+            background-color: #fff !important;
+            font-weight: 500;
+        }
+
+        .tab-nav-item:hover {
+            color: #409eff;
+        }
+
+        /* 内容区域通用样式 */
+        .content-area {
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Tab面板 - 核心修复：强制显隐，排除叠加问题 */
+        .tab-panel {
+            display: none !important;
+            width: 100%;
+            position: relative;
+        }
+        .tab-panel.active {
+            display: block !important;
+        }
+
+        /* 群列表项样式 */
+        .group-item {
+            padding: 15px;
+            border: 1px solid #e5e6eb;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            transition: box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .group-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-color: #c0c4cc;
+        }
+
+        .group-item strong {
+            font-size: 18px;
+            color: #303133;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .group-item p {
+            font-size: 14px;
+            color: #909399;
+            line-height: 1.5;
+        }
+
+        /* 群组信息卡片 */
+        .group-info-card {
+            padding: 15px;
+            border: 1px solid #e5e6eb;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background-color: #f8f9fa;
+        }
+
+        .group-info-card h3 {
+            color: #303133;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .group-info-card p {
+            color: #606266;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* 文件/文件夹列表项 */
+        .file-item {
+            padding: 12px 15px;
+            border: 1px solid #e5e6eb;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .file-item.folder {
+            cursor: pointer;
+            background-color: #f8f9fa;
+        }
+
+        .file-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-color: #c0c4cc;
+        }
+
+        .file-item .file-info {
+            flex: 1;
+        }
+
+        .file-item .file-name {
+            font-size: 16px;
+            color: #303133;
+            margin-bottom: 4px;
+        }
+
+        .file-item.folder .file-name::before {
+            content: "📁 ";
+        }
+
+        .file-item.file .file-name::before {
+            content: "📄 ";
+        }
+
+        .file-item .file-meta {
+            font-size: 12px;
+            color: #909399;
+        }
+
+        .file-item .file-size {
+            font-size: 14px;
+            color: #606266;
+            min-width: 80px;
+            text-align: right;
+        }
+
+        /* 状态提示样式 */
+        .loading, .empty, .error {
+            text-align: center;
+            padding: 50px;
+            font-size: 16px;
+        }
+
+        .loading {
+            color: #606266;
+        }
+
+        .empty {
+            color: #909399;
+        }
+
+        .error {
+            color: #f56c6c;
+        }
+
+        /* 隐藏元素 - 强化样式 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 群列表页面区域 -->
+        <div id="group-list-page">
+            <!-- Tab 导航 -->
+            <div class="tab-nav">
+                <div class="tab-nav-item active" data-tab="create">我创建的</div>
+                <div class="tab-nav-item" data-tab="join">我加入的</div>
+                <div class="tab-nav-item" data-tab="manage">我管理的</div>
+            </div>
+
+            <!-- Tab 内容（统一父容器，用于事件委托） -->
+            <div class="content-area" id="group-list-container">
+                <div class="tab-panel active" id="create-panel">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="tab-panel" id="join-panel">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="tab-panel" id="manage-panel">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文件列表页面区域（初始隐藏） -->
+        <div id="file-list-page" class="hidden">
+            <!-- 操作按钮 -->
+            <div class="btn-group">
+                <button class="btn btn-primary" id="back-to-root-btn">返回全部文件</button>
+                <button class="btn btn-default" id="back-to-group-list-btn">返回群组列表</button>
+            </div>
+
+            <!-- 文件内容区域 -->
+            <div class="content-area">
+                <!-- 群组信息卡片 -->
+                <div class="group-info-card" id="current-group-info"></div>
+                <!-- 文件列表容器 -->
+                <div id="file-list-container">
+                    <div class="loading">加载文件中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理 - 存储当前选中的群组和目录信息
+        const globalState = {
+            currentGC: '',      // 当前选中的群号
+            currentGN: '',      // 当前选中的群名
+            currentOwner: '',   // 当前选中的群所有者
+            currentDir: '/'     // 当前浏览的目录ID（默认根目录）
+        };
+
+        // 工具函数：字节转换为易读的大小单位
+        function formatFileSize(bytes) {
+            if (typeof bytes !== 'number' || bytes < 0 || isNaN(bytes)) return '-';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let size = bytes;
+            let unitIndex = 0;
+            while (size >= 1024 && unitIndex < units.length - 1) {
+                size /= 1024;
+                unitIndex++;
+            }
+            return `${size.toFixed(2)} ${units[unitIndex]}`;
+        }
+
+        // 工具函数：通用API请求方法
+        async function requestAPI(url) {
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`请求失败：${response.status}`);
+                const result = await response.json();
+                if (result.erron !== 0) throw new Error(`接口错误：${result.msg || '未知错误'}`);
+                return result.data;
+            } catch (error) {
+                console.error('API请求错误：', error);
+                throw error;
+            }
+        }
+
+        // 初始化群列表
+        async function initGroupList() {
+            try {
+                const data = await requestAPI('/api?moth=getlist');
+                const tabMap = { create: 'create-panel', join: 'join-panel', manage: 'manage-panel' };
+                // 遍历渲染每个Tab面板
+                Object.entries(tabMap).forEach(([key, panelId]) => {
+                    const panel = document.getElementById(panelId);
+                    const list = data[key] || [];
+                    panel.innerHTML = '';
+                    // 空数据处理
+                    if (list.length === 0) {
+                        panel.innerHTML = '<div class="empty">暂无相关群聊数据</div>';
+                        return;
+                    }
+                    // 渲染群项
+                    list.forEach(item => {
+                        panel.innerHTML += `
+                            <div class="group-item" data-gc="${item.gc}" data-gn="${item.gn}" data-owner="${item.owner}">
+                                <strong>${item.gn}</strong>
+                                <p>群号: ${item.gc} 所有者: ${item.owner} 点击打开群文件</p>
+                            </div>
+                        `;
+                    });
+                });
+            } catch (error) {
+                // 全局加载失败提示
+                document.querySelectorAll('.tab-panel').forEach(panel => {
+                    panel.innerHTML = `<div class="error">加载失败：${error.message}</div>`;
+                });
+            }
+        }
+
+        // 切换到文件列表页面
+        function switchToFileListPage() {
+            document.getElementById('group-list-page').classList.add('hidden');
+            document.getElementById('file-list-page').classList.remove('hidden');
+            // 渲染群组信息
+            document.getElementById('current-group-info').innerHTML = `
+                <h3>${globalState.currentGN}</h3>
+                <p>群号：${globalState.currentGC} | 所有者：${globalState.currentOwner}</p>
+            `;
+        }
+
+        // 切换回群列表页面
+        function switchToGroupListPage() {
+            document.getElementById('file-list-page').classList.add('hidden');
+            document.getElementById('group-list-page').classList.remove('hidden');
+        }
+
+        // 加载文件列表（支持子目录）
+        async function loadFileList(dir = '/') {
+            const container = document.getElementById('file-list-container');
+            container.innerHTML = '<div class="loading">加载文件中...</div>';
+            try {
+                let apiUrl = `/api?moth=getfile&qun=${globalState.currentGC}`;
+                if (dir !== '/') apiUrl += `&dir=${encodeURIComponent(dir)}`;
+                const fileList = await requestAPI(apiUrl);
+                container.innerHTML = '';
+                // 空文件处理
+                if (fileList.length === 0) {
+                    container.innerHTML = '<div class="empty">该目录下暂无文件</div>';
+                    return;
+                }
+                // 渲染文件/文件夹
+                fileList.forEach(file => {
+                    const isFolder = file.type === 2;
+                    container.innerHTML += `
+                        <div class="file-item ${isFolder ? 'folder' : 'file'}" ${isFolder ? `data-dir="${file.id}"` : ''}>
+                            <div class="file-info">
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-meta">上传者：${file.owner_name || '未知'}</div>
+                            </div>
+                            <div class="file-size">${formatFileSize(file.size)}</div>
+                        </div>
+                    `;
+                });
+                // 文件夹点击事件
+                document.querySelectorAll('.file-item.folder').forEach(folder => {
+                    folder.onclick = () => {
+                        globalState.currentDir = folder.dataset.dir;
+                        loadFileList(globalState.currentDir);
+                    };
+                });
+            } catch (error) {
+                container.innerHTML = `<div class="error">文件加载失败：${error.message}</div>`;
+            }
+        }
+
+        // 页面加载完成后执行所有初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. 初始化群列表数据
+            initGroupList();
+
+            // 2. Tab切换核心逻辑 - 重写确保100%生效
+            const tabNavs = document.querySelectorAll('.tab-nav-item');
+            const tabPanels = document.querySelectorAll('.tab-panel');
+            tabNavs.forEach(nav => {
+                nav.onclick = function() {
+                    // 移除所有激活状态
+                    tabNavs.forEach(n => n.classList.remove('active'));
+                    tabPanels.forEach(p => p.classList.remove('active'));
+                    // 激活当前Tab
+                    this.classList.add('active');
+                    const targetPanel = document.getElementById(`${this.dataset.tab}-panel`);
+                    targetPanel.classList.add('active');
+                };
+            });
+
+            // 3. 群项点击 - 事件委托（永久有效）
+            document.getElementById('group-list-container').onclick = function(e) {
+                const groupItem = e.target.closest('.group-item');
+                if (!groupItem) return;
+                // 赋值全局状态
+                globalState.currentGC = groupItem.dataset.gc;
+                globalState.currentGN = groupItem.dataset.gn;
+                globalState.currentOwner = groupItem.dataset.owner;
+                globalState.currentDir = '/';
+                // 切页面+加载文件
+                switchToFileListPage();
+                loadFileList();
+            };
+
+            // 4. 文件页面按钮事件
+            // 返回根目录文件
+            document.getElementById('back-to-root-btn').onclick = () => {
+                globalState.currentDir = '/';
+                loadFileList();
+            };
+            // 返回群列表
+            document.getElementById('back-to-group-list-btn').onclick = switchToGroupListPage;
+        });
+    </script>
+</body>
+</html>
